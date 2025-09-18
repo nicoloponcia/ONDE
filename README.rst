@@ -2,7 +2,7 @@ ONDE
 ====
 
 .. image:: https://img.shields.io/pypi/v/ONDE.svg
-    :target: https://pypi.python.org/pypi/ONDE
+    :target: 
     :alt: Latest PyPI version
 
 .. image:: https://travis-ci.org/kragniz/cookiecutter-pypackage-minimal.png
