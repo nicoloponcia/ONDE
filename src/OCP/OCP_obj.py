@@ -3,6 +3,7 @@ from omegaconf import OmegaConf
 from src.OCP.ca_functions import *
 
 from src.VehicleModels.Casadi.DaeObjects import *
+from src.DB.db_ocp_handler import db_ocp
 
 
 class OCP:
@@ -42,10 +43,10 @@ class OCP:
         self.config = OmegaConf.load(config_path)
 
 
-    def set_dae(self):
+    def set_dae(self,car):
         match self.config.dae.model:
             case 'base':
-                self.dae, self.nu_alg_loop = get_dae_base()  # Get the DAE model
+                self.dae, self.nu_alg_loop = get_dae_base(self.car_path)  # Get the DAE model
                 
         if self.config.general.verbose:
             self.dae.disp(True)  # Display the DAE structure
@@ -332,13 +333,13 @@ class OCP:
 
         self.solver = ca.nlpsol('solver', 'fatrop', self.prob, {
             # 'ipopt.print_level': 5,
-            'print_time': True,
+            'print_time': self.config.solver.print_time,
             'structure_detection': "auto",
             # 'debug': True,
             'equality': self.equality,
-            'fatrop.tol': 1e-8,
-            'fatrop.max_iter': 1000,
-            'expand': True,
+            'fatrop.tol': self.config.solver.tol,
+            'fatrop.max_iter': self.config.solver.max_iter,
+            'expand': self.config.solver.expand,
             # 'post_expand': True,
             # 'jit': True,
             # "jit_options": {
@@ -401,6 +402,12 @@ class OCP:
             
             SLS = -self.unscale_jac(self.sol['lam_g'][name] , name, 'T_end')  # Unscale engine power constraints
             self.sol['SLS'][name] = SLS
+            
+            
+            
+        # get metadata
+        self.lap_time = self.sol['aux']['tgrid'][-1]
+        self.converged = self.solver.stats()['success']
     
     
     
@@ -442,10 +449,16 @@ class OCP:
     
     
     
-    def initialize(self,scale_path,config_path,track):
-        self.set_scales(scale_path,track)
-        self.set_config(config_path)
-        self.set_dae()
+    def initialize(self,car_name,scales_name,config_name,track):
+        self.car_name = car_name
+        self.scales_name = scales_name
+        self.config_name = config_name
+        self.scales_path = f'./data/OCP/scales/{scales_name}.yaml'
+        self.config_path = f'./data/OCP/configs/{config_name}.yaml'
+        self.car_path = f'./data/cars/{car_name}.yaml'
+        self.set_scales(self.scales_path,track)
+        self.set_config(self.config_path)
+        self.set_dae(self.car_path)
 
         # --- COLLLOCATION SETUP ---
         self.coll_setup()  # Collocation setup
@@ -471,3 +484,17 @@ class OCP:
 
         # # ========== SOLVE ==========
         self.solve(track)
+        
+        
+        # ---- DB ----
+        if self.config.db.save:
+            db = db_ocp()
+            db.send_sim(self,track)
+            db.inspect_db()
+        
+        
+        
+        
+        
+    def push_to_db(self):
+        a=1

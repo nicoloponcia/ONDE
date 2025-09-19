@@ -3,7 +3,7 @@ import numpy as np
 from omegaconf import OmegaConf
 
 
-def get_dae_base(car_name='F1_2026_base'):
+def get_dae_base(car_path):
     dae = ca.DaeBuilder('DT_base')
 
     # Define states (with start values as initial guesses if needed)
@@ -22,7 +22,7 @@ def get_dae_base(car_name='F1_2026_base'):
     ay_prev = dae.add('ay_prev', 'input')  # previous ay for continuity
     nu_alg_loop = 2  # number of algebraic variables in the control loop
     
-    car = OmegaConf.load(f'data/cars/{car_name}.yaml')
+    car = OmegaConf.load(car_path)
     
     a   = car.chassis.WB * (1 - car.chassis.md)
     b   = car.chassis.WB * car.chassis.md

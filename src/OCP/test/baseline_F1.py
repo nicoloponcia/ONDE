@@ -27,22 +27,24 @@ theme = Themes.ThemeHandler('light')
 
 
 # ---- LOAD TRACK ----
-track_name = "mugello.xml"
-samples_no = 100
-data_path = os.path.abspath(f"./data/tracks/{track_name}")
-track = TrackData(data_path,samples_no)
-# track = TrackData('TestCircle',samples_no)
+track_name = "mugello"
+samples_no = 20
+data_path = os.path.abspath(f"./data/tracks/{track_name}.xml")
+track = TrackData(track_name, data_path,samples_no)
+
 
 # ---- SETUP OCP ----
 ocp = OCP()
-ocp.initialize('./data/OCP/scales/F1_2026_base.yaml',
-               './data/OCP/configs/F1_2026_base.yaml', track)
+ocp.initialize(car_name='F1_2026_base',
+               scales_name='F1_2026_base',
+               config_name='F1_2026_base', track=track)
 
 # ---- interpolate track ----
 track.interpolate_OCP(ocp)
 
 # ---- SOLVE OCP ----
 ocp.run(track)
+
 
 
 # # ========== PLOT ==========

@@ -4,9 +4,12 @@ import numpy as np
 import yaml
 import os
 from datetime import datetime
+from dotenv import load_dotenv
+
+load_dotenv('config.env')
 
 # External HDD path
-BASE_PATH = r"E:\ONDE_DB"
+BASE_PATH = os.getenv("DB_BASE_PATH")
 os.makedirs(BASE_PATH, exist_ok=True)
 
 DB_PATH = os.path.join(BASE_PATH, "test.db")

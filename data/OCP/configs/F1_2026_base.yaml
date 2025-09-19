@@ -1,8 +1,13 @@
 general:
   verbose: true
-  solver: 'fatrop'
+
+solver:
+  name: 'fatrop'
   tol: 1e-8
   max_iter: 1000
+  print_time: true
+  print_level: 5
+  expand: true
 
 coll_setup:
   degree: 3
@@ -14,3 +19,7 @@ constraints:
 
 dae:
   model: 'base'
+
+
+db:
+  save: true

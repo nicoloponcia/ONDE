@@ -9,7 +9,8 @@ from scipy.interpolate import make_interp_spline
 @dataclass
 class TrackData:
     
-    def __init__(self, data_path,samples_no=None):
+    def __init__(self, name, data_path,samples_no=None):
+        self.name = name
         self.data_path = data_path
         self.initialize(samples_no)
     

@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram id="NQOaK5JWPM1s4MHRNYIY" name="Concept">
-        <mxGraphModel dx="395" dy="831" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+        <mxGraphModel dx="538" dy="515" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -273,23 +273,23 @@
         </mxGraphModel>
     </diagram>
     <diagram id="8QW7Kg-2c5wS8GFug-k3" name="DB">
-        <mxGraphModel dx="387" dy="831" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+        <mxGraphModel dx="1050" dy="563" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
-                <mxCell id="Kjw0D0t5B-MfX85_VA4z-1" value="OCP" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+                <mxCell id="Kjw0D0t5B-MfX85_VA4z-1" value="OCP" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
                     <mxGeometry x="130" y="130" width="120" height="60" as="geometry"/>
                 </mxCell>
-                <mxCell id="Kjw0D0t5B-MfX85_VA4z-2" value="OCP\veh\...&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;id&lt;/div&gt;&lt;div&gt;run_name&lt;/div&gt;&lt;div&gt;date&lt;/div&gt;&lt;div&gt;car&lt;/div&gt;&lt;div&gt;track&lt;/div&gt;&lt;div&gt;notes&lt;/div&gt;&lt;div&gt;hdf5_path&lt;/div&gt;&lt;div&gt;veh_parameters&lt;/div&gt;&lt;div&gt;scales&lt;/div&gt;&lt;div&gt;ocp_settings&lt;/div&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;verticalAlign=top;" vertex="1" parent="1">
-                    <mxGeometry x="75" y="250" width="230" height="230" as="geometry"/>
+                <mxCell id="Kjw0D0t5B-MfX85_VA4z-2" value="db_ocp&lt;br&gt;&lt;br&gt;simulation is a group, which is then referecende by all tracks,cars,model&lt;br&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;id&lt;/div&gt;&lt;div&gt;run_name&lt;/div&gt;&lt;div&gt;date&lt;/div&gt;&lt;div&gt;car&lt;/div&gt;&lt;div&gt;track&lt;/div&gt;&lt;div&gt;notes&lt;/div&gt;&lt;div&gt;hdf5_path&lt;/div&gt;&lt;div&gt;veh_parameters&lt;/div&gt;&lt;div&gt;scales&lt;/div&gt;&lt;div&gt;ocp_settings&lt;/div&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="75" y="220" width="230" height="280" as="geometry"/>
                 </mxCell>
-                <mxCell id="Kjw0D0t5B-MfX85_VA4z-3" style="edgeStyle=none;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="Kjw0D0t5B-MfX85_VA4z-1" target="Kjw0D0t5B-MfX85_VA4z-2">
+                <mxCell id="Kjw0D0t5B-MfX85_VA4z-3" style="edgeStyle=none;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="Kjw0D0t5B-MfX85_VA4z-1" target="Kjw0D0t5B-MfX85_VA4z-2" edge="1">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="Kjw0D0t5B-MfX85_VA4z-4" value="hdf5&lt;br&gt;&lt;br&gt;sol&lt;br&gt;-&amp;gt; x&lt;br&gt;--&amp;gt; ...&lt;br&gt;-&amp;gt; u&lt;br&gt;-&amp;gt; y&lt;br&gt;-&amp;gt; lam_g&lt;br&gt;-&amp;gt; SLS&lt;br&gt;-&amp;gt; aux" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;verticalAlign=top;" vertex="1" parent="1">
+                <mxCell id="Kjw0D0t5B-MfX85_VA4z-4" value="hdf5&lt;br&gt;&lt;br&gt;sol&lt;br&gt;-&amp;gt; x&lt;br&gt;--&amp;gt; ...&lt;br&gt;-&amp;gt; u&lt;br&gt;-&amp;gt; y&lt;br&gt;-&amp;gt; lam_g&lt;br&gt;-&amp;gt; SLS&lt;br&gt;-&amp;gt; aux" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;verticalAlign=top;" parent="1" vertex="1">
                     <mxGeometry x="73" y="530" width="235" height="210" as="geometry"/>
                 </mxCell>
-                <mxCell id="Kjw0D0t5B-MfX85_VA4z-6" style="edgeStyle=none;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="Kjw0D0t5B-MfX85_VA4z-2" target="Kjw0D0t5B-MfX85_VA4z-4">
+                <mxCell id="Kjw0D0t5B-MfX85_VA4z-6" style="edgeStyle=none;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="Kjw0D0t5B-MfX85_VA4z-2" target="Kjw0D0t5B-MfX85_VA4z-4" edge="1">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
             </root>
