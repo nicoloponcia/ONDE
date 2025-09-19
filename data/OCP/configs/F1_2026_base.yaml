@@ -1,0 +1,16 @@
+general:
+  verbose: true
+  solver: 'fatrop'
+  tol: 1e-8
+  max_iter: 1000
+
+coll_setup:
+  degree: 3
+  nodes: 'radau'
+
+constraints:
+  match_final_u: false
+
+
+dae:
+  model: 'base'

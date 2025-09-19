@@ -51,8 +51,9 @@ def plot_sparsity(ocp):
 
 def plot_map(ocp, track, z_ch=None, z_ch_name=''):
     
+
     if z_ch is not None:
-        points = np.array([ocp.sol_x_x, ocp.sol_x_y]).T.reshape(-1, 1, 2)  # shape (N, 1, 2)
+        points = np.array([ocp.sol['x']['x'], ocp.sol['x']['y']]).T.reshape(-1, 1, 2)  # shape (N, 1, 2)
         segments = np.concatenate([points[:-1], points[1:]], axis=1)  # shape (N-1, 2, 2)
         # Create LineCollection
         lc = LineCollection(segments, cmap='coolwarm', norm=plt.Normalize(vmin=np.min(z_ch), vmax=np.max(z_ch)))
@@ -69,13 +70,13 @@ def plot_map(ocp, track, z_ch=None, z_ch_name=''):
         ax.plot(xs, ys, color='gray', linewidth=1)
         
     if z_ch is None:
-        ax.plot(ocp.sol_x_x, ocp.sol_x_y, 'r-', label='Optimal Path')
+        ax.plot(ocp.sol['x']['x'], ocp.sol['x']['y'], 'r-', label='Optimal Path')
     else:
         line = ax.add_collection(lc)
         fig.colorbar(line, ax=ax, label=z_ch_name)
     ax.set_xlabel('X [m]')
     ax.set_ylabel('Y [m]')
-    ax.set_title(f'Optimal Lap Trajectory (Time: {ocp.tgrid[-1]:.2f} s)')
+    ax.set_title(f'Optimal Lap Trajectory (Time: {ocp.sol['aux']['tgrid'][-1]:.2f} s)')
     ax.axis('equal')
     ax.grid(True)
     ax.legend()
@@ -88,8 +89,8 @@ def plot_norm_dist(ocp,track):
     left_dist = [track.left_w_col_vals[k][j] for k in range(len(track.left_w_col_vals)) for j in range(len(track.left_w_col_vals[k]))]
     right_dist = [track.right_w_col_vals[k][j] for k in range(len(track.right_w_col_vals)) for j in range(len(track.right_w_col_vals[k]))]
     plt.figure(figsize=(10,6))
-    min_len = min(len(ocp.sol_norm_dist[0]), len(left_dist), len(right_dist))
-    plt.plot(ocp.sol_norm_dist[0][:min_len], 'k--', label='normal distance to centerline')
+    min_len = min(len(ocp.sol['aux']['norm_dist']), len(left_dist), len(right_dist))
+    plt.plot(ocp.sol['aux']['norm_dist'][:min_len], 'k--', label='normal distance to centerline')
     plt.plot(-np.array(left_dist[:min_len]), 'g--', label='left bound')
     plt.plot(np.array(right_dist[:min_len]), 'b--', label='right bound')
     plt.xlabel('time [s]')
@@ -104,7 +105,7 @@ def plot_states(ocp):
     _, axs = plt.subplots(rows, cols, figsize=(12, 10))
     for i in range(ocp.nx):
         ax = axs[i // cols, i % cols]
-        ax.plot(ocp.tgrid, ocp.sol_x[i], label=ocp.dae.x()[i])
+        ax.plot(ocp.sol['aux']['tgrid'], ocp.sol['x'][ocp.dae.x()[i]], label=ocp.dae.x()[i])
         ax.set_xlabel('Time [s]')
         ax.grid(True)
         ax.legend()
@@ -117,7 +118,7 @@ def plot_controls(ocp):
     _, axs = plt.subplots(rows, cols, figsize=(12, 10))
     for i in range(ocp.nu_real):
         ax = axs[i // cols, i % cols]
-        ax.plot(ocp.tgrid[0:-1], ocp.sol_u[i], label=ocp.dae.u()[i])
+        ax.plot(ocp.sol['aux']['tgrid'][0:-1], ocp.sol['u'][ocp.dae.u()[i]], label=ocp.dae.u()[i])
         ax.set_xlabel('Time [s]')
         ax.grid(True)
         ax.legend()
@@ -139,18 +140,21 @@ def plot_channels(ocp, ch_vec, b_one_axis=False):
         else:
             ax = axs[i // cols, i % cols]
         
-        if ch.startswith('y_'):
-            tgrid = ocp.tgrid[0:-1]
-        elif ch.startswith('x_'):
-            tgrid = ocp.tgrid
-        elif ch.startswith('u_'):
-            tgrid = ocp.tgrid[0:-1]
+        ch_type, ch_key = ch.split('.', 1)
 
-        ch_name = f'sol_{ch}'
-        ax.plot(tgrid, getattr(ocp, ch_name), label=ch)
-        ax.set_xlabel('Time [s]')
-        ax.grid(True)
-        ax.legend()
+        if ch_type == 'y':
+            tgrid = ocp.sol['aux']['tgrid'][0:-1]
+        elif ch_type == 'x':
+            tgrid = ocp.sol['aux']['tgrid']
+        elif ch_type == 'u':
+            tgrid = ocp.sol['aux']['tgrid'][0:-1]
+        # ch is like 'x.x', 'y.Fx11', etc.
+        
+        ax.plot(tgrid, ocp.sol[ch_type][ch_key], label=ch)
+        
+    ax.set_xlabel('Time [s]')
+    ax.grid(True)
+    ax.legend()
     plt.tight_layout()
     plt.show(block=False)
     

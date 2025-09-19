@@ -3,17 +3,11 @@ from omegaconf import OmegaConf
 from src.OCP.utils import *
 from src.OCP.ca_functions import *
 
+from src.VehicleModels.Casadi.DaeObjects import *
+
+
 class OCP:
-    def __init__(self,dae,verbose=False,nu_alg_loop=2):
-        self.verbose = verbose
-        
-        self.dae = dae
-        if self.verbose:
-            dae.disp(True)  # Display the DAE structure
-        self.nx = len(dae.x())
-        self.nu = len(dae.u())
-        self.nu_alg_loop = nu_alg_loop  # number of algebraic variables in the control loop
-        self.nu_real = self.nu - self.nu_alg_loop  # number of real control variables
+    def __init__(self):
         
         # ========== NLP SETUP ==========
         self.w, self.w0, self.lbw, self.ubw = [], [], [], []
@@ -23,9 +17,17 @@ class OCP:
         
         # settings
         self.b_match_final_vx = True
-        
-        
-        
+
+        self.sol = {
+            'x': {},
+            'u': {},
+            'y': {},
+            'p': {},
+            'aux': {},
+            'lam_g': {},
+            'SLS': {}
+        }
+
 
         self.X_n, self.Xc_n, self.U_n, self.vx_n, self.p_n_vec = [], [], [], [], []
         self.SLS = {}
@@ -36,11 +38,27 @@ class OCP:
         self.scales['x_y']['max'] = float(track.outer_Y.max() + 10)
         self.scales['x_x']['min'] = float(track.inner_X.min() - 10)
         self.scales['x_y']['min'] = float(track.inner_Y.min() - 10)
+        
+    def set_config(self,config_path):
+        self.config = OmegaConf.load(config_path)
 
-    def coll_setup(self,degree=3,method='radau'):
-        self.coll_degree = degree
-        self.method = method
-        collocation_points = ca.collocation_points(degree, method)
+
+    def set_dae(self):
+        match self.config.dae.model:
+            case 'base':
+                self.dae, self.nu_alg_loop = get_dae_base()  # Get the DAE model
+                
+        if self.config.general.verbose:
+            self.dae.disp(True)  # Display the DAE structure
+        self.nx = len(self.dae.x())
+        self.nu = len(self.dae.u())
+        self.nu_real = self.nu - self.nu_alg_loop  # number of real control variables
+
+
+    def coll_setup(self):
+        self.coll_degree = self.config.coll_setup.degree
+        self.nodes = self.config.coll_setup.nodes
+        collocation_points = ca.collocation_points(self.coll_degree, self.nodes)
         self.C, self.D, self.B = ca.collocation_coeff(collocation_points)
         self.tau = [0] + collocation_points  # Add the initial point at 0
         
@@ -72,9 +90,9 @@ class OCP:
         Xk_n = ca.SX.sym('X0_n', self.nx)  # Initial state at node 0
         self.w += [Xk_n]
         x0 = np.array([0,0,20,0,0,0])
-        x0_n = scale_vec(self.scales,x0, self.tags_x)
-        self.lbw += scale_vec(self.scales,np.array([0, -track.left_width_vals[0], 10 , 0, 0, 0]), self.tags_x).tolist()  # Lower bounds for state variables
-        self.ubw += scale_vec(self.scales,np.array([0,  track.right_width_vals[0], 130, 0, 0, 0]), self.tags_x).tolist()  # Upper bounds for state variables
+        x0_n = self.scale_vec(x0, self.tags_x)
+        self.lbw += self.scale_vec(np.array([0, -track.left_width_vals[0], 10 , 0, 0, 0]), self.tags_x).tolist()  # Lower bounds for state variables
+        self.ubw += self.scale_vec(np.array([0,  track.right_width_vals[0], 130, 0, 0, 0]), self.tags_x).tolist()  # Upper bounds for state variables
         self.w0  += x0_n.T.tolist()
         self.X_n = ca.horzcat(self.X_n,Xk_n)  # Append initial state to the list of states
 
@@ -89,7 +107,7 @@ class OCP:
             self.w += [Uk_n]
             self.lbw += [0, -1, -1] # NOTE DEFINE pedals limits always symmetric
             self.ubw += [1,  0,  1]
-            self.w0  += scale_vec(self.scales,np.array([0 ,0,  0]), self.tags_u).tolist()  # Initial guess for control inputs)
+            self.w0  += self.scale_vec(np.array([0 ,0,  0]), self.tags_u).tolist()  # Initial guess for control inputs)
             self.U_n = ca.horzcat(self.U_n, Uk_n)  # Append control input to the list of control inputs
 
             ### ---   Collocation variables
@@ -99,7 +117,7 @@ class OCP:
                 self.w += [Xck_n]
                 self.lbw += [-1]*self.nx  # Lower bounds for collocation points
                 self.ubw += [1]*self.nx  # Upper bounds for collocation points
-                self.w0  += scale_vec(self.scales,np.array([track.cx_col_vals[k][j], track.cy_col_vals[k][j], x0[2], x0[3], track.heading_col_vals[k][j], x0[2]*track.kappa_col_vals[k][j]]), self.tags_x).tolist() # Initial guess: [x, y, vx, vy, yaw]
+                self.w0  += self.scale_vec(np.array([track.cx_col_vals[k][j], track.cy_col_vals[k][j], x0[2], x0[3], track.heading_col_vals[k][j], x0[2]*track.kappa_col_vals[k][j]]), self.tags_x).tolist() # Initial guess: [x, y, vx, vy, yaw]
                 self.Xc_n = ca.horzcat(self.Xc_n, Xck_n)  # Append collocation point to the list of collocation points
 
             
@@ -109,7 +127,7 @@ class OCP:
             self.w += [Xk_n]
             self.lbw += [-1]*self.nx  # Lower bounds for state variables
             self.ubw += [1]*self.nx  # Upper bounds for state variables
-            self.w0  += scale_vec(self.scales,np.array([track.cx_vals[k+1], track.cy_vals[k+1], x0[2], x0[3], track.heading_vals[k+1], x0[2]*track.kappa_vals[k+1]]), self.tags_x).tolist()
+            self.w0  += self.scale_vec(np.array([track.cx_vals[k+1], track.cy_vals[k+1], x0[2], x0[3], track.heading_vals[k+1], x0[2]*track.kappa_vals[k+1]]), self.tags_x).tolist()
             self.X_n = ca.horzcat(self.X_n, Xk_n)  # Append state at end of interval to the list of states
 
 
@@ -126,7 +144,7 @@ class OCP:
                 self.w += [vxk_n]
                 self.lbw += [-1]  
                 self.ubw += [1]
-                self.w0 += scale_vec(self.scales,x0[2],['x_vx']).tolist()
+                self.w0 += self.scale_vec(x0[2],['x_vx']).tolist()
                 self.vx_n = ca.horzcat(self.vx_n, vxk_n)  # Append control input to the list of control inputs
 
 
@@ -225,8 +243,8 @@ class OCP:
             self.lbg += [0.0]*self.nx  # Lower bounds for end state equality
             self.ubg += [0.0]*self.nx  # Upper bounds for end state equality
             self.equality += [True]*self.nx  # Equality constraint
-            for z in range(self.nx):
-                self.tags_g += [f'g_end_state_{k}_x{z}']
+            for name in self.dae.x():
+                self.tags_g += [f'g_end_state_{name}']
 
             # repeat parameter
             if self.p_n_vec != []:
@@ -234,7 +252,7 @@ class OCP:
                 self.lbg += [0.0]  # Lower bound for model data continuity
                 self.ubg += [0.0]  # Upper bound for model data continuity
                 self.equality += [True]  # Equality constraint for model data continuity
-                self.tags_g += [f'g_md_{k}']  # Tag for model data continuity constraint
+                self.tags_g += [f'g_p_md']  # Tag for model data continuity constraint
             
             if self.b_match_final_vx:
                 if k == 0:
@@ -247,32 +265,32 @@ class OCP:
                     self.lbg += [0.0]  # Lower bound for velocity continuity
                     self.ubg += [0.0]  # Upper bound for velocity continuity
                     self.equality += [True]  # Equality constraint for velocity continuity
-                self.tags_g += [f'g_vx_{k}']  # Tag for velocity continuity constraint
+                self.tags_g += [f'g_vx_eq']  # Tag for velocity continuity constraint
 
 
 
             for j in range(self.coll_degree):
                 # collocation dynamics
-                self.g.append(scale_vec(self.scales,self.col_dyn[:,k*self.coll_degree+j],['g_col_dyn']))  # TODO check if scale_vec can be map
+                self.g.append(self.scale_vec(self.col_dyn[:,k*self.coll_degree+j],['g_col_dyn']))  # TODO check if scale_vec can be map
                 self.lbg += [0.0]*self.nx  # Lower bounds for collocation dynamics
                 self.ubg += [0.0]*self.nx  # Upper bounds for collocation dynamics
                 self.equality += [True]*self.nx  # Not an equality constraint
-                for z in range(self.nx):
-                    self.tags_g += [f'g_col_dyn_{k}_{j}_x{z}']
+                for name in self.dae.x():
+                    self.tags_g += [f'g_col_dyn_{name}']
 
                 # track constraints
-                self.g.append(scale_vec(self.scales,self.norm_dist[:,k*self.coll_degree+j], ['g_norm_dist']))
-                self.lbg += scale_vec(self.scales,-track.left_w_col_vals[k][j], ['g_norm_dist']).tolist()  # Lower bound for normal distance to track edge
-                self.ubg += scale_vec(self.scales,track.right_w_col_vals[k][j], ['g_norm_dist']).tolist()  # Upper bound for normal distance to track edge
+                self.g.append(self.scale_vec(self.norm_dist[:,k*self.coll_degree+j], ['g_norm_dist']))
+                self.lbg += self.scale_vec(-track.left_w_col_vals[k][j], ['g_norm_dist']).tolist()  # Lower bound for normal distance to track edge
+                self.ubg += self.scale_vec(track.right_w_col_vals[k][j], ['g_norm_dist']).tolist()  # Upper bound for normal distance to track edge
                 self.equality += [False]
-                self.tags_g += [f'g_norm_dist_{k}_{j}']  # Tag for normal distance to track edge constraint
+                self.tags_g += [f'g_norm_dist']  # Tag for normal distance to track edge constraint
 
 
-            self.g.append(scale_vec(self.scales,self.EnginePower[k], ['g_EnginePower']))  # Engine power constraint
+            self.g.append(self.scale_vec(self.EnginePower[k], ['g_EnginePower']))  # Engine power constraint
             self.lbg += [-1]
             self.ubg += [ 1]
             self.equality += [False]
-            self.tags_g += [f'g_EnginePower_{k}']  # Tag for engine power constraint
+            self.tags_g += [f'g_EnginePower']  # Tag for engine power constraint
 
             # NOTE constraining control derivative not compatible with fatrop, moved to regularization
             # NOTE complementarity constraint already implicitly satisfied by the solver if tight convergence
@@ -280,10 +298,12 @@ class OCP:
 
         # final velocity = initial velocity
         if self.b_match_final_vx:
-            self.g.append(self.X_n[2,-1] - self.vx_n[-1])  # Final velocity must equal initial velocity
+            final_err = self.X_n[2,-1] - self.vx_n[-1]
+            self.g.append(self.scale_vec(final_err, ['g_final_vx']))  # Final velocity must equal initial velocity
             self.lbg += [0.0]  # Lower bound for final velocity
             self.ubg += [0.0]  # Upper bound for final velocity
             self.equality += [True]  # Equality constraint
+            self.tags_g += [f'g_final_vx']  # Tag for final velocity constraint
             
         
     
@@ -293,7 +313,7 @@ class OCP:
         rj = [0, 0, 0]  # Regularization weights for control jerk
 
 
-        self.J = scale_vec(self.scales,self.T_end, ['T_end'])  # Objective function: minimize total time
+        self.J = self.scale_vec(self.T_end, ['T_end'])  # Objective function: minimize total time
         self.J += ca.sum1(rs * self.U2_total)
         self.J += ca.sum1(rd * self.U2_delta_total)  # Regularization term for control input difference
         self.J += ca.sum1(rj * self.control_jerk_total)  # Regularization term for control jerk
@@ -305,7 +325,7 @@ class OCP:
         
         self.prob = {'f': self.J, 'x': w, 'g': g}
 
-        if self.verbose:
+        if self.config.general.verbose:
             print(f"prob ready")
 
         self.solver = ca.nlpsol('solver', 'fatrop', self.prob, {
@@ -327,7 +347,7 @@ class OCP:
         })
         # solver.print_options()  # Print solver options
         
-        if self.verbose:
+        if self.config.general.verbose:
             print(f"solver ready")
 
         traj = ca.Function('traj', [w], [self.X, self.U, self.y,
@@ -339,43 +359,81 @@ class OCP:
 
         sol = self.solver(x0=self.w0, lbx=self.lbw, ubx=self.ubw, lbg=self.lbg, ubg=self.ubg)
         
-        self.sol_x, self.sol_u, self.sol_y, \
-        self.sol_Dt, self.sol_sf, self.sol_U2, \
-        self.sol_ax_prev, self.sol_ay_prev, \
-        self.sol_complementarity_pedals, self.sol_EnginePower, \
-        self.sol_ay_prev_col, self.sol_ax_prev_col, self.sol_norm_dist = traj(sol['x'])
+        sol_x, sol_u, sol_y, \
+        self.sol['aux']['Dt'], self.sol['aux']['sf'], self.sol['aux']['U2'], \
+        self.sol['aux']['ax_prev'], self.sol['aux']['ay_prev'], \
+        self.sol['aux']['complementarity_pedals'], self.sol['aux']['EnginePower'], \
+        self.sol['aux']['ay_prev_col'], self.sol['aux']['ax_prev_col'], self.sol['aux']['norm_dist'] = traj(sol['x'])
 
-        self.sol_x, self.sol_u, self.sol_y = self.sol_x.full(), self.sol_u.full(), self.sol_y.full()
-        self.sol_Dt, self.sol_sf, self.sol_U2 = self.sol_Dt.full(), self.sol_sf.full(), self.sol_U2.full()
-        self.sol_ax_prev, self.sol_ay_prev = self.sol_ax_prev.full(), self.sol_ay_prev.full()
-        self.sol_complementarity_pedals, self.sol_EnginePower = self.sol_complementarity_pedals.full(), self.sol_EnginePower.full()
-        self.sol_ay_prev_col, self.sol_ax_prev_col, self.sol_norm_dist = self.sol_ay_prev_col.full(), self.sol_ax_prev_col.full(), self.sol_norm_dist.full()
+        sol_x, sol_u, sol_y = sol_x.full(), sol_u.full(), sol_y.full()
+        self.sol['aux']['Dt'], self.sol['aux']['sf'], self.sol['aux']['U2'] = self.sol['aux']['Dt'].full()[0], self.sol['aux']['sf'].full()[0], self.sol['aux']['U2'].full()[0]
+        self.sol['aux']['ax_prev'], self.sol['aux']['ay_prev'] = self.sol['aux']['ax_prev'].full()[0], self.sol['aux']['ay_prev'].full()[0]
+        self.sol['aux']['complementarity_pedals'], self.sol['aux']['EnginePower'] = self.sol['aux']['complementarity_pedals'].full()[0], self.sol['aux']['EnginePower'].full()[0]
+        self.sol['aux']['ay_prev_col'], self.sol['aux']['ax_prev_col'], self.sol['aux']['norm_dist'] = self.sol['aux']['ay_prev_col'].full()[0], self.sol['aux']['ax_prev_col'].full()[0], self.sol['aux']['norm_dist'].full()[0]
 
-        self.lam_g = sol['lam_g'].full().flatten()
-        
-        self.tgrid = self.sol_Dt.cumsum()  # Cumulative sum to get time grid
-        self.tgrid_col = np.array([self.tgrid[k] + self.sol_Dt[0][k] * self.tau[j+1] for k in range(track.N) for j in range(self.coll_degree)]).reshape(track.N, self.coll_degree).flatten()
+        lam_g = sol['lam_g'].full().flatten()
 
-    
-    def get_SLS(self,g_name):
-        SLS_idxs = [i for i, tag in enumerate(self.tags_g) if g_name in tag]
-        self.SLS[g_name] = -self.lam_g[SLS_idxs]  # Lagrange multipliers for engine power constraints
-        self.SLS[g_name] = unscale_jac(self.scales, self.SLS[g_name], g_name, 'T_end')  # Unscale engine power constraints
+        self.sol['aux']['tgrid'] = self.sol['aux']['Dt'].cumsum()  # Cumulative sum to get time grid
+
+        self.sol['aux']['tgrid_col'] = np.array([self.sol['aux']['tgrid'][k] + self.sol['aux']['Dt'][k] * self.tau[j+1] for k in range(track.N) for j in range(self.coll_degree)]).reshape(track.N, self.coll_degree).flatten()
 
 
-
-
-    def parse_sol(self):
         x_names = self.dae.x()
         u_names = self.dae.u()
-        u_names = u_names[0:self.nu_real-1]  # Only real control variables
+        u_names = u_names[0:self.nu_real]  # Only real control variables
         y_names = self.dae.y()
+        g_names = [key for key in self.scales.keys() if key.startswith("g_")]
         
         for i, name in enumerate(x_names):
-            setattr(self, f'sol_x_{name}', self.sol_x[i])
+            self.sol['x'][name] = sol_x[i]
             
         for i, name in enumerate(u_names):
-            setattr(self, f'sol_u_{name}', self.sol_u[i])
+            self.sol['u'][name] = sol_u[i]
 
         for i, name in enumerate(y_names):
-            setattr(self, f'sol_y_{name}', self.sol_y[i])
+            self.sol['y'][name] = sol_y[i]
+            
+        for i, name in enumerate(g_names):
+            g_idxs = [i for i, tag in enumerate(self.tags_g) if name in tag]
+            self.sol['lam_g'][name] = lam_g[g_idxs]
+            
+            SLS = -self.unscale_jac(self.sol['lam_g'][name] , name, 'T_end')  # Unscale engine power constraints
+            self.sol['SLS'][name] = SLS
+    
+    
+    
+    
+
+
+    def get_lb(self,names_list):
+        lb = np.array([self.scales[name]['min'] for name in names_list])
+        return lb
+
+    def get_ub(self,names_list):
+        ub = np.array([self.scales[name]['max'] for name in names_list])
+        return ub
+
+    def unscale_vec(self,var_scaled, names_list):
+        lb = self.get_lb(names_list)
+        ub = self.get_ub(names_list)
+        return 0.5 * (var_scaled + 1) * (ub - lb) + lb
+
+    def scale_vec(self,var_unscaled, names_list):
+        
+        if names_list == ["g_col_dyn"]:
+            x_names = self.dae.x()
+            names_list = [f'g_col_dyn_{name}' for name in x_names]
+
+        lb = self.get_lb(names_list)
+        ub = self.get_ub(names_list)
+        return 2 * (var_unscaled - lb) / (ub - lb) - 1
+
+    def unscale_jac(self,jac_scaled, num_name, den_name):
+        # lam_p = lam_s * d(n_s)/d(n_p) * (d(d_p)/d(d_s))
+        # d(n_s)/d(n_p) = 2 / (ub_n - lb_n)
+        # -> lam_p = lam_s * (ub_d - lb_d) / (ub_n - lb_n)
+        lb_num = self.get_lb([num_name])
+        ub_num = self.get_ub([num_name])
+        lb_den = self.get_lb([den_name])
+        ub_den = self.get_ub([den_name])
+        return jac_scaled * (ub_den - lb_den) / (ub_num - lb_num)

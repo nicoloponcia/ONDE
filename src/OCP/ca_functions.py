@@ -1,5 +1,4 @@
 import casadi as ca
-from src.OCP.utils import get_lb, get_ub
 
 
 
@@ -56,16 +55,16 @@ def get_helpers(ocp):
 
 
     # unscale state variables
-    lbx = get_lb(ocp.scales, ocp.tags_x)  # Lower bounds for state variables
-    ubx = get_ub(ocp.scales, ocp.tags_x)  # Upper bounds for state variables
+    lbx = ocp.get_lb(ocp.tags_x)  # Lower bounds for state variables
+    ubx = ocp.get_ub(ocp.tags_x)  # Upper bounds for state variables
     X_n = ca.SX.sym('X_n', ocp.nx)  # State at start of interval
     X   = ca_unscale_vec(X_n, lbx, ubx)  # Scale state variables
     unscale_x = ca.Function('unscale_x', [X_n], [X])  # Function to unscale state variables
 
 
     # unscale control inputs
-    lbu = get_lb(ocp.scales, ocp.tags_u)  # Lower bounds for control inputs
-    ubu = get_ub(ocp.scales, ocp.tags_u)  # Upper bounds for control inputs
+    lbu = ocp.get_lb(ocp.tags_u)  # Lower bounds for control inputs
+    ubu = ocp.get_ub(ocp.tags_u)  # Upper bounds for control inputs
     U_n = ca.SX.sym('U_n', ocp.nu-2)  # Control input
     U   = ca_unscale_vec(U_n, lbu, ubu)  # Scale control inputs
     unscale_u = ca.Function('unscale_u', [U_n], [U])  # Function to unscale control inputs

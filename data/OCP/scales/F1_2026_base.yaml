@@ -1,0 +1,90 @@
+x_x:
+  min: -1
+  max: 1  
+x_y:
+  min: -1
+  max: 1  # all update after reading track
+x_vx:
+  min: 10
+  max: 130.0
+x_vy:
+  min: -10.0
+  max: 10.0
+x_yaw:
+  min: -12.5663706144  # -4*pi
+  max: 12.5663706144   # 4*pi
+x_r:
+  min: -12.5663706144
+  max: 12.5663706144
+
+u_FxT:
+  min: -30000.0
+  max: 30000.0
+u_FxB:
+  min: -40000.0
+  max: 40000.0
+u_steer:
+  min: -0.25
+  max: 0.25
+
+T_end:
+  min: 0.0
+  max: 120.0
+
+g_end_state_x:
+  min: -1.0
+  max: 1.0
+g_end_state_y:
+  min: -1.0
+  max: 1.0
+g_end_state_u:
+  min: -1
+  max: 1
+g_end_state_v:
+  min: -1
+  max: 1
+g_end_state_yaw:
+  min: -1
+  max: 1
+g_end_state_r:
+  min: -1
+  max: 1
+
+# g_p_md:
+#   min: -1.0
+#   max: 1.0
+
+g_vx_eq:
+  min: -1.0
+  max: 1.0
+
+g_col_dyn_x:
+  min: -1.0
+  max: 1.0
+g_col_dyn_y:
+  min: -1.0
+  max: 1.0
+g_col_dyn_u:
+  min: -1.0
+  max: 1.0
+g_col_dyn_v:
+  min: -1.0
+  max: 1.0
+g_col_dyn_yaw:
+  min: -1.0
+  max: 1.0
+g_col_dyn_r:
+  min: -1.0
+  max: 1.0
+
+
+g_norm_dist:
+  min: -10.0
+  max: 10.0
+g_EnginePower:
+  min: -1000.0
+  max: 1000000.0
+
+g_final_vx:
+  min: -10.0
+  max: 10.0

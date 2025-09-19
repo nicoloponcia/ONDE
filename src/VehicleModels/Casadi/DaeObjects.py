@@ -20,6 +20,7 @@ def get_dae_base(car_name='F1_2026_base'):
     delta = dae.add('delta', 'input')   # steering angle
     ax_prev = dae.add('ax_prev', 'input')  # previous ax for continuity
     ay_prev = dae.add('ay_prev', 'input')  # previous ay for continuity
+    nu_alg_loop = 2  # number of algebraic variables in the control loop
     
     car = OmegaConf.load(f'data/cars/{car_name}.yaml')
     
@@ -130,9 +131,9 @@ def get_dae_base(car_name='F1_2026_base'):
     dae.add_y('alpha22', alpha22)  # Add y to outputs
     
     
-    dae.add_y('y_md', car.chassis.md)  # Add md to outputs
-
-    return dae
+    dae.add_y('y_md', car.chassis.md)  # Add md to outputs    
+    
+    return dae, nu_alg_loop
 
 
 

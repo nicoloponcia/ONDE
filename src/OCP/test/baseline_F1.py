@@ -20,7 +20,7 @@ if project_root not in sys.path:
 import matplotlib.pyplot as plt
 
 
-from src.VehicleModels.Casadi.DaeObjects import *
+
 from src.VehicleModels.TrackProcessors.track_dataclass import *
 from src.OCP.utils import *
 from src.OCP.ca_functions import *
@@ -40,19 +40,16 @@ data_path = os.path.abspath(f"./data/tracks/{track_name}")
 track = TrackData(data_path,samples_no)
 # track = TrackData('TestCircle',samples_no)
 
+# ---- SETUP OCP ----
+ocp = OCP()
 
-# ---- LOAD VEHICLE MODEL ----
-dae = get_dae_base()  # Get the DAE model
-
-# ---- INSTANTIATE OCP ----
-ocp = OCP(dae, verbose=True, nu_alg_loop=2)
-
-# ---- LOAD VEHICLE SCALES ----
-ocp.set_scales('./data/OCP_scales/F1_2026_base.yaml',track)
-
+# ---- LOAD SETTINGS ----
+ocp.set_scales('./data/OCP/scales/F1_2026_base.yaml',track)
+ocp.set_config('./data/OCP/configs/F1_2026_base.yaml')
+ocp.set_dae()
 
 # --- COLLLOCATION SETUP ---
-ocp.coll_setup(degree=3, method='radau')  # Collocation setup
+ocp.coll_setup()  # Collocation setup
 
 # --- SYMBOLIC VARIABLES ---
 ocp.set_tags(tags_x=['x_x', 'x_y', 'x_vx', 'x_vy', 'x_yaw', 'x_r'],
@@ -81,29 +78,24 @@ ocp.set_J()
 
 # # ========== SOLVE ==========
 ocp.solve(track)
-ocp.get_SLS('g_EnginePower')
-
-ocp.parse_sol()
-
-
 
 
 # # ========== PLOT ==========
 
-plot_map(ocp, track, ocp.SLS['g_EnginePower'])
+plot_map(ocp, track, ocp.sol['SLS']['g_EnginePower'])
 plot_norm_dist(ocp,track)
 plot_states(ocp)
 plot_controls(ocp)
 
 
-plot_channels(ocp, ['y_Fx11', 'y_Fx12', 'y_Fx21', 'y_Fx22'],b_one_axis=True)  # Longitudinal forces
-plot_channels(ocp, ['y_Fy11', 'y_Fy12', 'y_Fy21', 'y_Fy22'],b_one_axis=True)  # Lateral forces
-plot_channels(ocp, ['y_Fz11', 'y_Fz12', 'y_Fz21', 'y_Fz22'],b_one_axis=True)  # Vertical forces
-plot_channels(ocp, ['y_ax', 'y_ay'],b_one_axis=True)  # Accelerations
-plot_channels(ocp, ['y_alpha11', 'y_alpha12', 'y_alpha21', 'y_alpha22'],b_one_axis=True)  # Slip angles
-plot_two_ax(ocp,ocp.tgrid[0:-1],ocp.sol_EnginePower[0],ocp.tgrid[0:-1],ocp.SLS['g_EnginePower'], 'Engine Power [W]', 'Lagrange Multiplier [-]','Engine Power and Lagrange Multiplier Over Time')
-plot_ax(ocp,ocp.tgrid_col,ocp.sol_sf[0], 'Scaling Factor [-]','Time-Distance Scaling Factor Over Time')
-plot_ax(ocp,ocp.tgrid[0:-1],ocp.sol_complementarity_pedals[0], 'Complementarity Condition [-]','Complementarity Condition for Pedals Over Time')
+plot_channels(ocp, ['y.Fx11', 'y.Fx12', 'y.Fx21', 'y.Fx22'],b_one_axis=True)  # Longitudinal forces
+plot_channels(ocp, ['y.Fy11', 'y.Fy12', 'y.Fy21', 'y.Fy22'],b_one_axis=True)  # Lateral forces
+plot_channels(ocp, ['y.Fz11', 'y.Fz12', 'y.Fz21', 'y.Fz22'],b_one_axis=True)  # Vertical forces
+plot_channels(ocp, ['y.ax', 'y.ay'],b_one_axis=True)  # Accelerations
+plot_channels(ocp, ['y.alpha11', 'y.alpha12', 'y.alpha21', 'y.alpha22'],b_one_axis=True)  # Slip angles
+plot_two_ax(ocp,ocp.sol['aux']['tgrid'][0:-1],ocp.sol['aux']['EnginePower'],ocp.sol['aux']['tgrid'][0:-1],ocp.sol['SLS']['g_EnginePower'], 'Engine Power [W]', 'Lagrange Multiplier [-]','Engine Power and Lagrange Multiplier Over Time')
+plot_ax(ocp,ocp.sol['aux']['tgrid_col'],ocp.sol['aux']['sf'], 'Scaling Factor [-]','Time-Distance Scaling Factor Over Time')
+plot_ax(ocp,ocp.sol['aux']['tgrid'][0:-1],ocp.sol['aux']['complementarity_pedals'], 'Complementarity Condition [-]','Complementarity Condition for Pedals Over Time')
 
 
 # # ========== SPARSITY ANALYSIS ==========
