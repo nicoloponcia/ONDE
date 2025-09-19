@@ -1,13 +1,7 @@
 ## TODO
-# - refactor in functions
 # - understand graph compacting
 # - generate code
 # - decent warm start
-# understand how ADopt works on raw code/functions
-
-# - even with simple pendulum, try integrating MB constraints in
-# opt constraints. constraints costates are lambdas, use ca.jacobian
-# for phi_q, then assemble EoMs in sort of redundant coordinate set (6DoFs per body)
 
 
 
@@ -22,7 +16,6 @@ import matplotlib.pyplot as plt
 
 
 from src.VehicleModels.TrackProcessors.track_dataclass import *
-from src.OCP.utils import *
 from src.OCP.ca_functions import *
 from src.OCP.OCP_obj import OCP
 from src.OCP.post_process import *
@@ -35,49 +28,21 @@ theme = Themes.ThemeHandler('light')
 
 # ---- LOAD TRACK ----
 track_name = "mugello.xml"
-samples_no = None
+samples_no = 100
 data_path = os.path.abspath(f"./data/tracks/{track_name}")
 track = TrackData(data_path,samples_no)
 # track = TrackData('TestCircle',samples_no)
 
 # ---- SETUP OCP ----
 ocp = OCP()
-
-# ---- LOAD SETTINGS ----
-ocp.set_scales('./data/OCP/scales/F1_2026_base.yaml',track)
-ocp.set_config('./data/OCP/configs/F1_2026_base.yaml')
-ocp.set_dae()
-
-# --- COLLLOCATION SETUP ---
-ocp.coll_setup()  # Collocation setup
-
-# --- SYMBOLIC VARIABLES ---
-ocp.set_tags(tags_x=['x_x', 'x_y', 'x_vx', 'x_vy', 'x_yaw', 'x_r'],
-             tags_u=['u_FxT', 'u_FxB', 'u_steer'])  # Set variable tags for scaling
-
-
-ocp.set_helpers()  # Set helper functions with scaling
-
+ocp.initialize('./data/OCP/scales/F1_2026_base.yaml',
+               './data/OCP/configs/F1_2026_base.yaml', track)
 
 # ---- interpolate track ----
-track.set_nodes()
-track.set_coll(ocp)
+track.interpolate_OCP(ocp)
 
-
-# ---- ASSEMBLE VARIABLES ----
-ocp.assemble_w(track)
-
-# ---- MAP FUNCTIONS ----
-ocp.map_functions(track)
-
-# ---- ASSEMBLE CONSTRAINTS ----
-ocp.assemble_g(track)
-
-# ---- SET OBJECTIVE ----
-ocp.set_J()
-
-# # ========== SOLVE ==========
-ocp.solve(track)
+# ---- SOLVE OCP ----
+ocp.run(track)
 
 
 # # ========== PLOT ==========
@@ -100,10 +65,6 @@ plot_ax(ocp,ocp.sol['aux']['tgrid'][0:-1],ocp.sol['aux']['complementarity_pedals
 
 # # ========== SPARSITY ANALYSIS ==========
 # plot_sparsity(ocp)
-
-
-
-
 
 
 plt.show()

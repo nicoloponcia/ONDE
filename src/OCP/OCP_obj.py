@@ -1,6 +1,5 @@
 import casadi as ca
 from omegaconf import OmegaConf
-from src.OCP.utils import *
 from src.OCP.ca_functions import *
 
 from src.VehicleModels.Casadi.DaeObjects import *
@@ -63,7 +62,10 @@ class OCP:
         self.tau = [0] + collocation_points  # Add the initial point at 0
         
     
-    def set_tags(self,tags_x,tags_u):
+    def set_tags(self):
+        tags_x = [f'x_{state}' for state in self.dae.x()]
+        tags_u = [f'u_{ctrl}' for ctrl in self.dae.u()[0:self.nu_real]]
+
         self.tags_x = tags_x
         self.tags_u = tags_u
         
@@ -144,7 +146,7 @@ class OCP:
                 self.w += [vxk_n]
                 self.lbw += [-1]  
                 self.ubw += [1]
-                self.w0 += self.scale_vec(x0[2],['x_vx']).tolist()
+                self.w0 += self.scale_vec(x0[2],['x_u']).tolist()
                 self.vx_n = ca.horzcat(self.vx_n, vxk_n)  # Append control input to the list of control inputs
 
 
@@ -437,3 +439,35 @@ class OCP:
         lb_den = self.get_lb([den_name])
         ub_den = self.get_ub([den_name])
         return jac_scaled * (ub_den - lb_den) / (ub_num - lb_num)
+    
+    
+    
+    def initialize(self,scale_path,config_path,track):
+        self.set_scales(scale_path,track)
+        self.set_config(config_path)
+        self.set_dae()
+
+        # --- COLLLOCATION SETUP ---
+        self.coll_setup()  # Collocation setup
+
+        # --- SYMBOLIC VARIABLES ---
+        self.set_tags()  # Set variable tags for scaling
+
+        self.set_helpers()  # Set helper functions with scaling
+        
+        
+    def run(self,track):
+        # ---- ASSEMBLE VARIABLES ----
+        self.assemble_w(track)
+
+        # ---- MAP FUNCTIONS ----
+        self.map_functions(track)
+
+        # ---- ASSEMBLE CONSTRAINTS ----
+        self.assemble_g(track)
+
+        # ---- SET OBJECTIVE ----
+        self.set_J()
+
+        # # ========== SOLVE ==========
+        self.solve(track)

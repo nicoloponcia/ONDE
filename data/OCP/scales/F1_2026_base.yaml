@@ -4,10 +4,10 @@ x_x:
 x_y:
   min: -1
   max: 1  # all update after reading track
-x_vx:
+x_u:
   min: 10
   max: 130.0
-x_vy:
+x_v:
   min: -10.0
   max: 10.0
 x_yaw:
@@ -17,13 +17,13 @@ x_r:
   min: -12.5663706144
   max: 12.5663706144
 
-u_FxT:
+u_Fx_T:
   min: -30000.0
   max: 30000.0
-u_FxB:
+u_Fx_B:
   min: -40000.0
   max: 40000.0
-u_steer:
+u_delta:
   min: -0.25
   max: 0.25
 

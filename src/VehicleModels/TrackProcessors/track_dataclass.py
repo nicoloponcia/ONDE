@@ -78,15 +78,14 @@ class TrackData:
             self.ds[i] = np.sqrt(dx**2 + dy**2)
 
 
-    def set_nodes(self):
+    def interpolate_OCP(self,ocp):
         self.cx_vals = np.array([float(self.interp_cx(s)) for s in self.s_vals]).tolist()
         self.cy_vals = np.array([float(self.interp_cy(s)) for s in self.s_vals]).tolist()
         self.heading_vals = np.array([float(self.interp_heading(s)) for s in self.s_vals]).tolist()
         self.kappa_vals = np.array([float(self.interp_kappa(s)) for s in self.s_vals]).tolist()
         self.left_width_vals = np.array([float(self.interp_left_width(s)) for s in self.s_vals]).tolist()
         self.right_width_vals = np.array([float(self.interp_right_width(s)) for s in self.s_vals]).tolist()
-        
-    def set_coll(self,ocp):
+
         tau = ocp.tau
         degree = ocp.coll_degree
         N = self.N
