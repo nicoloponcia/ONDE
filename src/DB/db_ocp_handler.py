@@ -126,12 +126,31 @@ class db_ocp:
             if file.endswith(".h5"):
                 os.remove(os.path.join(self.db_path, file))
         print("Cleared database and deleted all HDF5 files.")
+        
+        
+    def delete_run_and_file(self,run_id):
+        with self._connect() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT hdf5_path FROM sims WHERE id=?", (run_id,))
+            row = cursor.fetchone()
+            if row:
+                hdf5_path = row[0]
+                if os.path.exists(hdf5_path):
+                    os.remove(hdf5_path)
+                    print(f"Deleted file: {hdf5_path}")
+                cursor.execute("DELETE FROM sims WHERE id=?", (run_id,))
+                conn.commit()
+                print(f"Deleted run with ID: {run_id} from database.")
+            else:
+                print(f"No run found with ID: {run_id}")
 
 
 
 if __name__ == "__main__":
     db = db_ocp()
-    db.__create_table__()
+    # db.__create_table__()
+    db.delete_run_and_file(1)
+    db.inspect_db()
     
     
     

@@ -27,8 +27,8 @@ theme = Themes.ThemeHandler('light')
 
 
 # ---- LOAD TRACK ----
-track_name = "mugello"
-samples_no = 20
+track_name = "melbourne"
+samples_no = None
 data_path = os.path.abspath(f"./data/tracks/{track_name}.xml")
 track = TrackData(track_name, data_path,samples_no)
 
